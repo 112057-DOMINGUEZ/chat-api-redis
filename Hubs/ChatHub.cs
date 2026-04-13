@@ -1,12 +1,21 @@
-﻿namespace BDII_TP.Hubs
-{
-    using Microsoft.AspNetCore.SignalR;
+﻿using Microsoft.AspNetCore.SignalR;
 
-    public class ChatHub : Hub
+namespace BDII_TP.Hubs;
+
+public class ChatHub : Hub
+{
+    public override async Task OnConnectedAsync()
     {
-        public async Task SendMessage(object message)
-        {
-            await Clients.All.SendAsync("ReceiveMessage", message);
-        }
+        var userId = Context.GetHttpContext()?.Request.Query["userId"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(userId))
+            await Groups.AddToGroupAsync(Context.ConnectionId, userId);
+        await base.OnConnectedAsync();
+    }
+
+    public async Task Join(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            return;
+        await Groups.AddToGroupAsync(Context.ConnectionId, userId.Trim());
     }
 }
